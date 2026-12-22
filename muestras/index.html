@@ -105,10 +105,16 @@ src="https://www.facebook.com/tr?id=511844655087071&ev=PageView&noscript=1"
       "A nombre de Marcelo Pampinella"
     ];
 
+    // Departamentos para envíos por DAC (incluye Montevideo: hay clientes que piden DAC ahí).
+    const DEPARTAMENTOS = ["Artigas", "Canelones", "Cerro Largo", "Colonia", "Durazno", "Flores", "Florida",
+      "Lavalleja", "Maldonado", "Montevideo", "Paysandú", "Río Negro", "Rivera", "Rocha", "Salto",
+      "San José", "Soriano", "Tacuarembó", "Treinta y Tres"];
+
     const FIELD_LABELS = {
       nombre: "Nombre y apellido",
       direccion: "Dirección de entrega",
-      localidad: "Localidad y departamento",
+      departamento: "Departamento",
+      localidad: "Localidad",
       celular: "Celular de contacto"
     };
 
@@ -121,11 +127,19 @@ src="https://www.facebook.com/tr?id=511844655087071&ev=PageView&noscript=1"
       if (selectedShipping === "pickup") return ["nombre", "celular"];
       if (selectedShipping === "montevideo") return ["nombre", "direccion", "celular"];
       if (selectedShipping === "interior") {
-        if (dacMode === "agencia") return ["nombre", "localidad", "celular"];
-        if (dacMode === "domicilio") return ["nombre", "direccion", "localidad", "celular"];
+        if (dacMode === "agencia") return ["nombre", "departamento", "localidad", "celular"];
+        if (dacMode === "domicilio") return ["nombre", "departamento", "localidad", "direccion", "celular"];
         return null;
       }
       return [];
+    }
+
+    function departamentoSelectHTML() {
+      const actual = fields.departamento || "";
+      return `<select class="field-input" data-key="departamento">
+            <option value="">Elegí tu departamento</option>
+            ${DEPARTAMENTOS.map(d => `<option value="${d}" ${d === actual ? "selected" : ""}>${d}</option>`).join("")}
+          </select>`;
     }
 
     function fieldsHTML(keys) {
@@ -133,7 +147,7 @@ src="https://www.facebook.com/tr?id=511844655087071&ev=PageView&noscript=1"
       return `<div class="shipping-fields">` + keys.map(k => `
         <div class="field-group">
           <label>${FIELD_LABELS[k]}</label>
-          <input type="text" class="field-input" data-key="${k}" value="${(fields[k] || "").replace(/"/g, "&quot;")}" placeholder="${FIELD_LABELS[k]}">
+          ${k === "departamento" ? departamentoSelectHTML() : `<input type="text" class="field-input" data-key="${k}" value="${(fields[k] || "").replace(/"/g, "&quot;")}" placeholder="${FIELD_LABELS[k]}">`}
         </div>`).join("") + `</div>`;
     }
 
@@ -248,9 +262,9 @@ src="https://www.facebook.com/tr?id=511844655087071&ev=PageView&noscript=1"
       } else if (selectedShipping === "montevideo") {
         lines.push(`Quiero que me la envíen en Montevideo a ${val("direccion")}.`);
       } else if (dacMode === "agencia") {
-        lines.push(`Quiero que me la envíen por DAC, para retirarla en la agencia de ${val("localidad")}.`);
+        lines.push(`Quiero que me la envíen por DAC, para retirarla en la agencia de ${val("localidad")}, ${val("departamento")}.`);
       } else {
-        lines.push(`Quiero que me la envíen por DAC a mi domicilio en ${val("direccion")}, ${val("localidad")}.`);
+        lines.push(`Quiero que me la envíen por DAC a mi domicilio en ${val("direccion")}, ${val("localidad")}, ${val("departamento")}.`);
       }
       if (val("celular")) lines.push(`Mi celular es ${val("celular")}.`);
 
