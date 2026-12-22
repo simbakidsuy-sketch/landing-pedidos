@@ -91,10 +91,16 @@ src="https://www.facebook.com/tr?id=511844655087071&ev=PageView&noscript=1"
       }
     };
 
+    // Departamentos para envíos por DAC (incluye Montevideo: hay clientes que piden DAC ahí).
+    const DEPARTAMENTOS = ["Artigas", "Canelones", "Cerro Largo", "Colonia", "Durazno", "Flores", "Florida",
+      "Lavalleja", "Maldonado", "Montevideo", "Paysandú", "Río Negro", "Rivera", "Rocha", "Salto",
+      "San José", "Soriano", "Tacuarembó", "Treinta y Tres"];
+
     const SHIPPING_FIELD_LABELS = {
       nombre: "Nombre y apellido",
       direccion: "Dirección de entrega",
-      localidad: "Localidad y departamento",
+      departamento: "Departamento",
+      localidad: "Localidad",
       celular: "Celular de contacto"
     };
 
@@ -117,8 +123,8 @@ src="https://www.facebook.com/tr?id=511844655087071&ev=PageView&noscript=1"
       if (selectedShipping === "pickup") return ["nombre", "celular"];
       if (selectedShipping === "montevideo") return ["nombre", "direccion", "celular"];
       if (selectedShipping === "interior") {
-        if (dacMode === "agencia") return ["nombre", "localidad", "celular"];
-        if (dacMode === "domicilio") return ["nombre", "direccion", "localidad", "celular"];
+        if (dacMode === "agencia") return ["nombre", "departamento", "localidad", "celular"];
+        if (dacMode === "domicilio") return ["nombre", "departamento", "localidad", "direccion", "celular"];
         return null;
       }
       return [];
@@ -126,9 +132,11 @@ src="https://www.facebook.com/tr?id=511844655087071&ev=PageView&noscript=1"
 
     // Nombre y celular son obligatorios en todas las opciones (retiro, Montevideo y DAC):
     // se necesitan para avisar que el pedido está listo o coordinar el envío.
-    const REQUIRED_SHIPPING_FIELDS = ["nombre", "celular"];
+    // En DAC también es obligatorio elegir el departamento.
+    const REQUIRED_SHIPPING_FIELDS = ["nombre", "departamento", "celular"];
     const REQUIRED_FIELD_MSG = {
       nombre: "Completá tu nombre y apellido",
+      departamento: "Elegí tu departamento",
       celular: "Completá tu celular de contacto"
     };
 
@@ -142,12 +150,20 @@ src="https://www.facebook.com/tr?id=511844655087071&ev=PageView&noscript=1"
       return REQUIRED_SHIPPING_FIELDS.find(k => keys.includes(k) && fieldMissing(k)) || null;
     }
 
+    function departamentoSelectHTML() {
+      const actual = shippingFields.departamento || "";
+      return `<select class="field-input" data-key="departamento">
+            <option value="">Elegí tu departamento</option>
+            ${DEPARTAMENTOS.map(d => `<option value="${d}" ${d === actual ? "selected" : ""}>${d}</option>`).join("")}
+          </select>`;
+    }
+
     function shippingFieldsHTML(keys) {
       if (!keys || keys.length === 0) return "";
       return `<div class="shipping-fields">` + keys.map(k => `
         <div class="field-group">
           <label>${SHIPPING_FIELD_LABELS[k]}${REQUIRED_SHIPPING_FIELDS.includes(k) ? " *" : ""}</label>
-          <input type="text" class="field-input" data-key="${k}" ${k === "celular" ? 'inputmode="tel"' : ""} value="${(shippingFields[k] || "").replace(/"/g, "&quot;")}" placeholder="${SHIPPING_FIELD_LABELS[k]}">
+          ${k === "departamento" ? departamentoSelectHTML() : `<input type="text" class="field-input" data-key="${k}" ${k === "celular" ? 'inputmode="tel"' : ""} value="${(shippingFields[k] || "").replace(/"/g, "&quot;")}" placeholder="${SHIPPING_FIELD_LABELS[k]}">`}
           <div class="section-error" id="field-error-${k}"></div>
         </div>`).join("") + `</div>`;
     }
@@ -609,9 +625,10 @@ src="https://www.facebook.com/tr?id=511844655087071&ev=PageView&noscript=1"
         lines.push(`Quiero que me lo envíen en Montevideo${val("direccion") ? ` a ${val("direccion")}` : ""}.`);
       } else if (selectedShipping === "interior") {
         if (dacMode === "agencia") {
-          lines.push(`Quiero que me lo envíen por DAC, para retirarlo en la agencia${val("localidad") ? ` de ${val("localidad")}` : ""}.`);
+          const lugar = [val("localidad"), val("departamento")].filter(Boolean).join(", ");
+          lines.push(`Quiero que me lo envíen por DAC, para retirarlo en la agencia${lugar ? ` de ${lugar}` : ""}.`);
         } else {
-          const donde = [val("direccion"), val("localidad")].filter(Boolean).join(", ");
+          const donde = [val("direccion"), val("localidad"), val("departamento")].filter(Boolean).join(", ");
           lines.push(`Quiero que me lo envíen por DAC a mi domicilio${donde ? ` en ${donde}` : ""}.`);
         }
       }
@@ -669,7 +686,7 @@ src="https://www.facebook.com/tr?id=511844655087071&ev=PageView&noscript=1"
           : { product: a.product, label: a.label, type: "designs", items: items(SEL[`a${k}`]) })).filter(Boolean),
         upsell: upsellOpt ? upsellOpt.message : null,
         cliente: val("nombre"), celular: val("celular"),
-        envio: { tipo: selectedShipping, dac: dacMode || null, direccion: val("direccion"), localidad: val("localidad") },
+        envio: { tipo: selectedShipping, dac: dacMode || null, direccion: val("direccion"), localidad: [val("localidad"), val("departamento")].filter(Boolean).join(", "), departamento: val("departamento") },
         regalo: !!(document.getElementById("gift-check") || {}).checked,
         pago: selectedPayment,
         subtotal: orderSubtotal()
