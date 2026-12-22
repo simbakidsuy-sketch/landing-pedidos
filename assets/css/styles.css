@@ -829,3 +829,20 @@ footer.site-footer {
   font-size: 18px;
   color: var(--simba-purple);
 }
+
+/* Lista desplegable de departamentos (envíos DAC) */
+.field-group select {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--text);
+  width: 100%;
+}
+
+.field-group select:focus {
+  outline: none;
+  border-color: var(--simba-purple);
+}
